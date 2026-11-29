@@ -53,7 +53,7 @@ local function push_equipment(pid, character)
     if not replica then return end
 
     for _, slot in pairs(config.equipment_slots) do
-        replica["equip_" .. slot] = charcater.equipment[slot] or 0
+        replica["equip_" .. slot] = character.equipment[slot] or ""
     end
 end
 

@@ -63,7 +63,6 @@ function module.get(uid)
     return StatsReplication:get_replica(uid)
 end
 
-
 events.on("server:on_player_ready", function(client)
     module.add(client.player.pid, {}, client)
     set_stats(client.player.pid, "player")
