@@ -39,5 +39,25 @@
     "max_stamina": {
         "active": true,
         "default": 20
+    },
+    "absolute_protection": {
+        "active": true,
+        "default": 0,
+        "net-type": "float32"
+    },
+    "crushing_protection": {
+        "active": true,
+        "default": 0,
+        "net-type": "float32"
+    },
+    "piercing_protection": {
+        "active": true,
+        "default": 0,
+        "net-type": "float32"
+    },
+    "slashing_protection": {
+        "active": true,
+        "default": 0,
+        "net-type": "float32"
     }
 }

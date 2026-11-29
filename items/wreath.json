@@ -1,0 +1,12 @@
+{
+    "icon": "items:wreath",
+    "newgen:equipment": {
+        "slot": "helmet",
+        "protections": {
+            "absolute_protection": 0,
+            "crushing_protection": 0,
+            "slashing_protection": 0,
+            "piercing_protection": 0
+        }
+    }
+}

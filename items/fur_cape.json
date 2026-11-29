@@ -1,0 +1,13 @@
+{
+    "icon": "items:fur_cape",
+    "stack-size": 1,
+    "newgen:equipment": {
+        "slot": "cloak",
+        "protections": {
+            "absolute_protection": 0.3,
+            "crushing_protection": 0.04,
+            "slashing_protection": 0.02,
+            "piercing_protection": 0.02
+        }
+    }
+}

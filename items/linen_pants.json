@@ -1,0 +1,13 @@
+{
+    "icon": "items:linen_pants",
+    "stack-size": 1,
+    "newgen:equipment": {
+        "slot": "legs",
+        "protections": {
+            "absolute_protection": 0.2,
+            "crushing_protection": 0.02,
+            "slashing_protection": 0.02,
+            "piercing_protection": 0.02
+        }
+    }
+}

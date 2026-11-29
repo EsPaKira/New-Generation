@@ -8,7 +8,7 @@
 
 ```survival-ui``` - Можно указать собственный входной файл (адрес - пак:путь_без_.lua) для интерфейса (открывается при включенном режиме выживания).
 
-Пример из ```newgen:config/newgen.main.json``` - ```"survival-ui": "newgen:client/survival_ui"```
+Пример из ```newgen:config/newgen/main.json``` - ```"survival-ui": "newgen:client/survival_ui"```
 
 Шаблон для файла:
 

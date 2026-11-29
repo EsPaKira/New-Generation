@@ -8,6 +8,10 @@ for stat, data in pairs(config.stats) do
     schema[stat] = data.net_type
 end
 
+for _, slot in pairs(config.equipment_slots) do
+    schema["equip_" .. slot] = "string"
+end
+
 schema.choosen_character = "string"
 
 

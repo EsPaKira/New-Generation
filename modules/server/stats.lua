@@ -51,6 +51,8 @@ local function set_stats(pid, character_id)
 
     replica.choosen_character = character_id
     record.choosen_character = character_id
+
+    require("server/equipment").load(pid)
 end
 
 function module.add(uid, initial, client)
