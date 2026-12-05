@@ -18,7 +18,7 @@ if m.side == "server" then
     end)
 
     UnequipRequest:on(function(client, data)
-        local ok = server_equipment.unequip(client.player.pid, data.slot, data.inv_slot)
+        local ok = server_equipment.unequip(client.player.pid, data.slot)
         EquipResult:tell(client, { ok = ok })
     end)
 else
@@ -30,7 +30,7 @@ else
         UnequipRequest:send({ slot = slot })
     end
 
-    EquipRequest:on(function(data)
+    EquipResult:on(function(data)
         events.emit("newgen:equip_result", data.ok)
     end)
 end

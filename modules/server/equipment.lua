@@ -43,8 +43,8 @@ local function equipment_data(itemid)
 end
 
 local function safe_index(name)
-    local ok, itemid = pcall(item.index, name)
-    if ok and itemid and itemid ~= 0 then return itemid end
+    local itemid = item.index(name)
+    if itemid and itemid ~= 0 then return itemid end
     return nil
 end
 
@@ -64,7 +64,7 @@ function module.equip(pid, slot, inv_slot)
     if not character then return false end
 
     local invid = player.get_inventory(pid)
-    if inv_slot < 0 or inv_slot >= inventory.size then return false end
+    if inv_slot < 0 or inv_slot >= inventory.size(invid) then return false end
 
     local itemid, count = inventory.get(invid, inv_slot)
     local info = itemid ~= 0 and equipment_data(itemid)
@@ -95,7 +95,7 @@ function module.unequip(pid, slot)
     local itemid = safe_index(name)
     if itemid then
         local invid = player.get_inventory(pid)
-        local free = inventory.find_by_item(invod, 0)
+        local free = inventory.find_by_item(invid, 0)
         if not free then return false end
 
         inventory.set(invid, free, itemid, 1)

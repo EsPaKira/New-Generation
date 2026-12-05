@@ -11,10 +11,10 @@ local controller = {
     count = 0,
     shown_crafts = {},
     selected_craft = nil,
-    components = {}, -- [index] = comp ({id = ...} or {tag = ...})
+    components = {}, -- {index = comp, ... } <---> comp = {id = ...} or {tag = ...}
     component_page = 1,
-    component_pages = {}, -- array[ [type_of_page, craft_group, data], ... ] <--> type_of_page = "text" or "craft"
-    component_history = {} -- array[ [comp, component_page], ... ]
+    component_pages = {}, -- { {type_of_page, craft_group, data}, ... } <--> type_of_page = "text" or "craft"
+    component_history = {} -- { {comp, component_page}, ... }
 }
 
 local CRAFT_ROWS = 9
@@ -110,7 +110,7 @@ local function refresh_components(craft)
     end
 end
 
-local function refresh_info(craft)
+local function refresh_info()
     local craft = controller.selected_craft
     if craft and document["craft_info"].visible then
         refresh_components(craft)

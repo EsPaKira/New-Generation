@@ -1,19 +1,20 @@
-local equipment = require "characters/equipment"
+local equipment = require "equipment"
+local equipment_info = require "client/equipment_info"
+local stats = require "client/stats"
 local metadata = require "client/metadata"
 local config = require "config"
 
 local controller = {
-    equipment = nil,
+    equipment = nil, -- { {itemid, inv_slot }, ... }
     choosen_slot = nil,
     choosen_equipment = nil,
-    choosen_character = nil
+    choosen_character = nil,
+    last_action = nil
 }
 
 
 local function load_bg()
-    local bg = metadata.background
-    document["bg_select"].value = bg
-    document["background"].src = bg
+    document["background"].src = metadata.background
 end
 
 local function click_sound()
@@ -22,18 +23,15 @@ end
 
 -- CHARACTERISTICS MENU
 
-local MAX_STATS_CACHE = {
-    health = "max_health",
+-- shows as current/max
+local BAR_STATS = {
+    hp = "max_hp",
     oxygen = "max_oxygen",
     archium = "max_archium",
     hunger = "max_hunger"
 }
-
-local PERCENT_STATS_CACHE = {
-    crushing_damage_protection = true,
-    slashing_damage_protection = true,
-    piercing_damage_protection = true
-}
+local PLAIN_STATS = { "body_level", "absolute_protection" }
+local PERCENT_STATS = { "crushing_protection", "slashing_protection", "piercing_protection" }
 
 local animation_data = {
     current_x = -400,
@@ -41,6 +39,30 @@ local animation_data = {
     speed = 20,
     width = 400
 }
+
+local function refresh_characteristics()
+    for stat, elem in pairs(BAR_STATS) do
+        local value = stats.get_stat(stat)
+        local max_value = stats.get_stat(elem)
+        if value and max_value then
+            document[elem].text = string.format("%d/%d", value, max_value)
+        end
+    end
+
+    for _, stat in ipairs(PLAIN_STATS) do
+        local value = stats.get_stat(stat)
+        if value then
+            document[stat].text = tostring(value)
+        end
+    end
+
+    for _, stat in ipairs(PERCENT_STATS) do
+        local value = stats.get_stat(stat)
+        if value then
+            document[stat].text = string.format("%d%%", value * 100)
+        end
+    end
+end
 
 function open_characteristics()
     if animation_data.current_x ~= -animation_data.width and animation_data.current_x ~= 0 then
@@ -55,18 +77,7 @@ function open_characteristics()
 
     document["close_c_panel"].visible = true
     start_characteristics_panel_animation(0)
-
-    local stats = characters.get_group(hud.get_player(), controller.choosen_character, "stats")
-
-    for key, value in pairs(stats) do
-        if MAX_STATS_CACHE[key] then
-            document[MAX_STATS_CACHE[key]].text = string.format("%d/%d", value, stats[MAX_STATS_CACHE[key]])
-        elseif PERCENT_STATS_CACHE[key] then
-            document[key].text = string.format("%d%%", value * 100)
-        elseif key:sub(1, 4) ~= "max_" then
-            document[key].text = tostring(value)
-        end
-    end
+    refresh_characteristics()
 end
 
 function close_characteristics()
@@ -150,11 +161,11 @@ end
 function open_equipment_list()
     document["equipment_list"]:clear()
     document["equipment_list"].visible = true
-
     show_equipped_item()
     document["choosen_item_info"]:clear()
+    controller.choosen_equipment = nil
 
-    controller.equipment = equipment.search_equipment_by_tag(player.get_inventory(hud.get_player()), controller.choosen_slot)
+    controller.equipment = equipment_info.search(player.get_inventory(hud.get_player()), controller.choosen_slot)
 
     if #controller.equipment == 0 then return end
 
@@ -169,7 +180,7 @@ function open_equipment_list()
             document["equipment_list"]:add(gui.template("equipment_cell", {
                 x = 3 + row * 111,
                 y = 3 + col * 111,
-                src = item.icon(controller.equipment[index]) or "blocks:notfound",
+                src = item.icon(controller.equipment[index].itemid) or "blocks:notfound",
                 index = index
             }), controller)
         end
@@ -179,7 +190,7 @@ end
 function show_equipped_item()
     document["equipped_item_info"]:clear()
 
-    local itemid = equipment.get_equipment_by_slot(hud.get_player(), controller.choosen_character, controller.choosen_slot)
+    local itemid = equipment_info.get_equipped(controller.choosen_slot)
 
     if itemid == 0 then
         document["equipped_item_info"]:add(gui.template("no_equipment_info"))
@@ -187,54 +198,37 @@ function show_equipped_item()
     end
     document["equipped_item_info"]:add(gui.template("equipment_info", {
         src = item.icon(itemid),
-        heat_p = equipment.get_equipment_stat(itemid, "heat_preservation"),
-        heat_r = equipment.get_equipment_stat(itemid, "heat_reflection"),
-        absolute_d_p = equipment.get_equipment_stat(itemid, "absolute_damage_protection"),
-        crushing_d_p = equipment.get_equipment_stat(itemid, "crushing_damage_protection") * 100 .. "%",
-        slashing_d_p = equipment.get_equipment_stat(itemid, "slashing_damage_protection") * 100 .. "%",
-        piercing_d_p = equipment.get_equipment_stat(itemid, "piercing_damage_protection") * 100 .. "%"
+        absolute_p = equipment_info.get_stat(itemid, "absolute_protection"),
+        crushing_p = equipment_info.get_stat(itemid, "crushing_protection") * 100 .. "%",
+        slashing_p = equipment_info.get_stat(itemid, "slashing_protection") * 100 .. "%",
+        piercing_p = equipment_info.get_stat(itemid, "piercing_protection") * 100 .. "%"
     }))
 end
 
 function show_equipped_item_in_main_menu(slot)
-    local item_in_slot = equipment.get_equipment_by_slot(hud.get_player(), controller.choosen_character, slot)
+    local item_in_slot = equipment_info.get_equipped(slot)
     if item_in_slot ~= 0 then
         document[slot].src = item.icon(item_in_slot)
-    else 
+    else
         document[slot].src = "gui/" .. slot
     end
 end
 
 function equipment_button(action)
     click_sound()
-    local pid = hud.get_player()
-    local equipped_item = equipment.get_equipment_by_slot(pid, controller.choosen_character, controller.choosen_slot)
+    local slot = controller.choosen_slot
+    if not slot then return end
+
+    controller.last_action = action
 
     if action == "equip" then
-        local new_equipment = item.name(controller.equipment[controller.choosen_equipment])
-        local equip_res = equipment.equip(pid, controller.choosen_character, controller.choosen_slot, item.name(controller.equipment[controller.choosen_equipment]), action)
-        if not equip_res then return end
-
-        local slot = inventory.find_by_item(player.get_inventory(pid), controller.equipment[controller.choosen_equipment])
-        inventory.set(player.get_inventory(pid), slot, equipped_item, 1)
+        local entry = controller.equipment and controller.equipment[controller.choosen_equipment]
+        if not entry then return end
+        equipment.equip(slot, entry.inv_slot)
     else
-        if equipped_item == 0 then return end
-
-        local slot = inventory.find_by_item(player.get_inventory(pid), 0)
-        if not slot then
-            document["cannot_remove_item"].visible = true
-            return
-        end
-
-        local equip_res = equipment.equip(pid, controller.choosen_character, controller.choosen_slot, item.name(equipped_item), action)
-        if not equip_res then return end
-        
-        inventory.set(player.get_inventory(pid), slot, equipped_item, 1)
+        if equipment_info.get_equipped(slot) == 0 then return end
+        equipment.unequip(slot)
     end
-
-    controller.choosen_equipment = nil
-    open_equipment_list()
-    show_equipped_item_in_main_menu(controller.choosen_slot)
 end
 
 function hide_error_info()
@@ -244,17 +238,17 @@ end
 function controller:choose_equipment(id)
     document["choosen_item_info"]:clear()
     choose_equipment_xml(id)
-    local itemid = controller.equipment[id]
-    local pid = hud.get_player()
+    local entry = controller.equipment[id]
+    if not entry then return end
+    local itemid = entry.itemid
+    local slot = controller.choosen_slot
 
     document["choosen_item_info"]:add(gui.template("choosen_equipment_info", {
         src = item.icon(itemid),
-        heat_p = equipment.get_compared_stat(pid, controller.choosen_character, controller.choosen_slot, itemid, "heat_preservation"),
-        heat_r = equipment.get_compared_stat(pid, controller.choosen_character, controller.choosen_slot, itemid, "heat_reflection"),
-        absolute_d_p = equipment.get_compared_stat(pid, controller.choosen_character, controller.choosen_slot, itemid, "absolute_damage_protection"),
-        crushing_d_p = equipment.get_compared_stat(pid, controller.choosen_character, controller.choosen_slot, itemid, "crushing_damage_protection", true),
-        slashing_d_p = equipment.get_compared_stat(pid, controller.choosen_character, controller.choosen_slot, itemid, "slashing_damage_protection", true),
-        piercing_d_p = equipment.get_compared_stat(pid, controller.choosen_character, controller.choosen_slot, itemid, "piercing_damage_protection", true)
+        absolute_p = equipment_info.get_compared_stat(slot, itemid, "absolute_protection"),
+        crushing_p = equipment_info.get_compared_stat(slot, itemid, "crushing_protection", true),
+        slashing_p = equipment_info.get_compared_stat(slot, itemid, "slashing_protection", true),
+        piercing_p = equipment_info.get_compared_stat(slot, itemid, "piercing_protection", true)
     }))
 end
 
@@ -275,17 +269,32 @@ end
 
 -- GLOBALS
 
-function on_open()
-    controller.choosen_equipment = nil
-    controller.choosen_character = characters.get_choosen_character(hud.get_player())
-    document["character_name"].text = gui.str(characters.get_character(hud.get_player(), controller.choosen_character)["full-name"])
-    
-    hide_characteristics()
-    close_equipment_menu()
-
+local function refresh_equipment()
     for _, slot in ipairs(config.equipment_slots) do
         show_equipped_item_in_main_menu(slot)
     end
+
+    if controller.choosen_slot and document["equipment_menu"].visible then
+        open_equipment_list()
+    end
+
+    if animation_data.current_x == 0 then
+        refresh_characteristics()
+    end
+end
+
+function on_open()
+    controller.choosen_equipment = nil
+    controller.choosen_slot = nil
+    controller.last_action = nil
+    controller.choosen_character = stats.get_stat("choosen_character")
+
+    local data = controller.choosen_character and file.read_combined_object("characters/" .. controller.choosen_character .. ".json")
+    document["character_name"].text = gui.str(data and data["full-name"] or "")
+
+    hide_characteristics()
+    close_equipment_menu()
+    refresh_equipment()
 
     load_bg()
 end
@@ -301,3 +310,13 @@ function open_tree(tree)
     click_sound()
     -- hud.open_permanent("newgen:" .. tree .. "_tree")
 end
+
+events.on("newgen:equip_result", function(ok)
+    if not ok then
+        if controller.last_action == "remove" then
+            document["cannot_remove_item"].visible = true
+        end
+        return
+    end
+    refresh_equipment()
+end)
