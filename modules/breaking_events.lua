@@ -71,6 +71,7 @@ function self.server.on_finish(client, instant)
     block_drop.drop_block(x, y, z, client.player.pid)
 
     block.destruct(x, y, z, client.player.pid)
+    block.set(x, y, z, 0) -- костыль, т.к. с 0.33 Нейтрон плохо обрабатывает разрушение блоков
 
     -- TOOLS USES
 

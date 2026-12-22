@@ -17,27 +17,23 @@ local module = {}
 
 
 function module.start()
-
+    -- вызывается 1 раз при открытии HUD.
 end
 
 function module.open_survival_hud()
-
+    -- срабатывают при изменении gamemode.
 end
 
 function module.close_survival_hud()
-
+    -- срабатывают при изменении gamemode.
 end
 
 function module.update()
-
+    -- вызывается каждый on_hud_render, когда включен режим выживания.
 end
 ```
 
-```start``` вызывается 1 раз при открытии HUD.
-
-```update``` вызывается каждый on_hud_render, когда включен режим выживания.
-
-### Замена отдельных элементов в базовом UI
+## Замена отдельных элементов в базовом UI
 
 Будет расширяться в будущем.
 
